@@ -1,10 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { imageExtension, UPLOADS_DIR } from '@/lib/uploads';
-
-const MAX_BYTES = 5 * 1024 * 1024;
+import { prisma } from '@/lib/prisma';
+import { imageExtension, MAX_IMAGE_BYTES } from '@/lib/uploads';
 
 const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -13,14 +10,13 @@ export async function POST(request: NextRequest) {
   const form = await request.formData().catch(() => null);
   const file = form?.get('file');
   if (!(file instanceof File) || !file.size) return refuse('Aucune image reçue.');
-  if (file.size > MAX_BYTES) return refuse("L'image dépasse 5 Mo.", 413);
+  if (file.size > MAX_IMAGE_BYTES) return refuse("L'image dépasse 4 Mo.", 413);
 
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const extension = imageExtension(bytes);
+  const data = Buffer.from(await file.arrayBuffer());
+  const extension = imageExtension(data);
   if (!extension) return refuse('Format refusé : choisissez une image PNG, JPG ou WebP.');
 
   const name = `${randomUUID()}.${extension}`;
-  await mkdir(UPLOADS_DIR, { recursive: true });
-  await writeFile(path.join(/* turbopackIgnore: true */ UPLOADS_DIR, name), bytes);
+  await prisma.uploadedImage.create({ data: { name, data } });
   return NextResponse.json({ url: `/uploads/${name}` });
 }

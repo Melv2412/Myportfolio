@@ -8,8 +8,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection, used by the site
+  directUrl = env("DATABASE_URL_UNPOOLED") // direct connection, used by migrations
 }
 
 // Single row: hero + contact + social info
@@ -80,6 +81,13 @@ model ServiceItem {
   order     Int     @default(0)
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   serviceId Int
+}
+
+// Screenshots sent from the admin: Vercel keeps no files between requests.
+model UploadedImage {
+  name      String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 model PortfolioProject {

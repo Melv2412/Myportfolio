@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { MAX_IMAGE_BYTES } from '@/lib/uploads';
 
 interface Item {
   _key: number;
@@ -105,7 +106,7 @@ const SECTIONS = {
         key: 'image',
         label: 'Capture du projet',
         type: 'image',
-        help: 'PNG, JPG ou WebP, 5 Mo maximum. Sans capture, une vignette colorée est affichée.',
+        help: 'PNG, JPG ou WebP, 4 Mo maximum. Sans capture, une vignette colorée est affichée.',
       },
     ],
   },
@@ -336,6 +337,11 @@ export default function AdminDashboard() {
 
   // The form is locked while the image is sent, so `draft` cannot change meanwhile.
   const upload = async (rec: Rec, key: string, file: File) => {
+    // Checked here too: above 4.5 MB the host refuses the request before it reaches our code.
+    if (file.size > MAX_IMAGE_BYTES) {
+      setMessage({ text: "Échec de l'envoi. L'image dépasse 4 Mo.", kind: 'error' });
+      return;
+    }
     setBusy("Envoi de l'image…");
     setMessage(null);
     try {

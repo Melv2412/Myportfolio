@@ -1,7 +1,5 @@
-import path from 'node:path';
-
-// Outside /public: Next only serves the public files that existed at build time.
-export const UPLOADS_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), 'uploads');
+// Vercel refuses request bodies above 4.5 MB.
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
