@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Single row: hero + contact + social info
+model Profile {
+  id          Int      @id @default(autoincrement())
+  title       String
+  subtitle    String
+  description String
+  phone       String
+  email       String
+  location    String
+  linkedin    String
+  github      String
+  cvUrl       String
+  updatedAt   DateTime @updatedAt
+}
+
+// Single row: "about" section
+model AboutInfo {
+  id             Int      @id @default(autoincrement())
+  description    String
+  yearsExp       String
+  projectsCount  String
+  certifications String
+  imageUrl       String
+  updatedAt      DateTime @updatedAt
+}
+
+model SkillGroup {
+  id       Int         @id @default(autoincrement())
+  title    String
+  subtitle String
+  icon     String
+  order    Int         @default(0)
+  items    SkillItem[]
+}
+
+model SkillItem {
+  id         Int        @id @default(autoincrement())
+  name       String
+  percentage Int
+  order      Int        @default(0)
+  group      SkillGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId    Int
+}
+
+model Qualification {
+  id       Int    @id @default(autoincrement())
+  type     String // "education" | "work"
+  title    String
+  subtitle String
+  date     String
+  order    Int    @default(0)
+}
+
+model Service {
+  id         Int           @id @default(autoincrement())
+  icon       String
+  titleLine1 String
+  titleLine2 String
+  order      Int           @default(0)
+  items      ServiceItem[]
+}
+
+model ServiceItem {
+  id        Int     @id @default(autoincrement())
+  text      String
+  order     Int     @default(0)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId Int
+}
+
+model PortfolioProject {
+  id          Int    @id @default(autoincrement())
+  title       String
+  description String
+  stack       String // comma-separated tags
+  link        String
+  image       String @default("/img/about.jpg")
+  order       Int    @default(0)
+}
+
