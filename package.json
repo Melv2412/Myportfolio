@@ -8,7 +8,9 @@
     "vercel-build": "prisma generate && prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "db:migrate:prod": "node --env-file=.env.prod node_modules/prisma/build/index.js migrate deploy",
+    "db:seed:prod": "node --env-file=.env.prod --import tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
