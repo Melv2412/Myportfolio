@@ -44,10 +44,10 @@ export default async function Home() {
         </div>
         <Image
           className="portrait"
-          src="/img/portrait-melvin.jpg"
+          src="/img/portrait-melvin.webp"
           alt="Portrait de M'BO Melvin"
-          width={843}
-          height={1264}
+          width={660}
+          height={998}
           sizes="(max-width: 860px) 240px, 352px"
           preload
         />

@@ -113,7 +113,12 @@ textarea.input { resize: vertical; }
 .lead { max-width: 36rem; margin-bottom: 1.75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .socials { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
-.portrait { width: 100%; max-width: 22rem; margin-left: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 15%; border-radius: 1.5rem; }
+/* Cut-out photo (transparent background): a soft glow sits behind it, the cropped bottom fades out. */
+.portrait {
+  width: 100%; max-width: 22rem; height: auto; margin-left: auto;
+  background: radial-gradient(ellipse 75% 60% at 50% 42%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 72%);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 3rem; overflow: hidden;
   background: var(--line); border: 1px solid var(--line); border-radius: 1rem;
@@ -167,7 +172,7 @@ img.cover { width: 100%; object-fit: cover; object-position: top; background: va
 
 @media (max-width: 860px) {
   .hero, .contact, .cols, .grid.two { grid-template-columns: minmax(0, 1fr); }
-  .portrait { order: -1; max-width: 15rem; margin: 0 auto; aspect-ratio: 1; border-radius: 50%; }
+  .portrait { order: -1; max-width: 15rem; margin: 0 auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 0; border-radius: 50%; background: var(--soft); mask-image: none; }
   .menu-btn { display: grid; }
   .site-nav {
     display: none; position: absolute; left: 0; right: 0; top: 100%; padding: .75rem 1.25rem;
