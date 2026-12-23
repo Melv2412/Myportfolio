@@ -29,6 +29,7 @@ interface Field {
 
 interface Section {
   name: string;
+  icon: string;
   desc: string;
   fields: Field[];
   /** Set for sections holding a list of entries, e.g. "un projet". */
@@ -41,6 +42,7 @@ const ICON: Field = { key: 'icon', label: 'Icône', help: 'Nom Unicons, par exem
 const SECTIONS = {
   profile: {
     name: 'Profil',
+    icon: 'uil-user-circle',
     desc: 'Accueil, coordonnées et CV.',
     fields: [
       { key: 'title', label: 'Titre', required: true },
@@ -56,6 +58,7 @@ const SECTIONS = {
   },
   about: {
     name: 'À propos',
+    icon: 'uil-info-circle',
     desc: 'Présentation et chiffres clés.',
     fields: [
       { key: 'description', label: 'Description', type: 'area', required: true },
@@ -67,6 +70,7 @@ const SECTIONS = {
   },
   skills: {
     name: 'Compétences',
+    icon: 'uil-layer-group',
     desc: 'Groupes de compétences.',
     one: 'un groupe',
     fields: [{ key: 'title', label: 'Titre', required: true }, { key: 'subtitle', label: 'Sous-titre' }, ICON],
@@ -74,6 +78,7 @@ const SECTIONS = {
   },
   qualifications: {
     name: 'Qualifications',
+    icon: 'uil-graduation-cap',
     desc: 'Formation et expérience.',
     one: 'une entrée',
     fields: [
@@ -85,6 +90,7 @@ const SECTIONS = {
   },
   services: {
     name: 'Services',
+    icon: 'uil-apps',
     desc: 'Ce que vous proposez.',
     one: 'un service',
     fields: [
@@ -96,7 +102,8 @@ const SECTIONS = {
   },
   portfolio: {
     name: 'Portfolio',
-    desc: 'Projets affichés sur le site.',
+    icon: 'uil-briefcase-alt',
+    desc: 'Projets affichés sur le site. Le projet mis en avant apparaît en grand en tête de section.',
     one: 'un projet',
     fields: [
       { key: 'title', label: 'Titre', required: true },
@@ -119,6 +126,11 @@ type SectionId = keyof typeof SECTIONS;
 const IDS = Object.keys(SECTIONS) as SectionId[];
 const section = (id: SectionId): Section => SECTIONS[id];
 
+// The schema's default project image is a portrait: it means "no screenshot yet".
+const DEFAULT_IMAGE = '/img/about.jpg';
+const OUT_MS = 260;
+const IN_MS = 450;
+
 let nextKey = 0;
 
 /** Normalises an API answer to a list of keyed records (single-record sections hold one). */
@@ -134,6 +146,11 @@ function toRecords(data: unknown): Rec[] {
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const heading = (rec: Rec) =>
   [rec.title, rec.titleLine1, rec.titleLine2].map(str).filter(Boolean).join(' ') || 'Sans titre';
+const screenshot = (rec: Rec) => {
+  const image = str(rec.image);
+  return image && image !== DEFAULT_IMAGE ? image : '';
+};
+const isWeb = (value: unknown) => /^https?:\/\//i.test(str(value));
 
 function summaryInfo(rec: Rec) {
   if (rec.items) {
@@ -151,6 +168,84 @@ async function request(id: SectionId, init?: RequestInit) {
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(body?.error ?? 'Le serveur a rencontré une erreur.');
   return toRecords(body);
+}
+
+/** A two-faced coin that turns over in 3D; the pressed state is the back face. */
+function Flip({
+  pressed,
+  label,
+  front,
+  back,
+  small,
+  lit,
+  onClick,
+}: {
+  pressed: boolean;
+  label: string;
+  front: string;
+  back: string;
+  small?: boolean;
+  /** Pressed means "on" (accent face) instead of "off". */
+  lit?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={['flip', small && 'small', lit && 'lit'].filter(Boolean).join(' ')}
+      aria-pressed={pressed}
+      aria-label={small ? label : undefined}
+      onClick={onClick}
+    >
+      <span className="coin" aria-hidden="true">
+        <span>
+          <i className={`uil ${front}`} />
+        </span>
+        <span>
+          <i className={`uil ${back}`} />
+        </span>
+      </span>
+      {!small && label}
+    </button>
+  );
+}
+
+/** How the project card will look on the site, links included only when filled. */
+function Preview({ rec }: { rec: Rec }) {
+  const image = screenshot(rec);
+  const links = [
+    { show: isWeb(rec.liveUrl), label: 'Voir le site' },
+    { show: isWeb(rec.videoUrl), label: 'Voir la démo' },
+    { show: isWeb(rec.link), label: 'Voir le code' },
+  ].filter((link) => link.show);
+  return (
+    <div className="preview" aria-label="Aperçu sur le site">
+      <div className="mini" aria-hidden="true">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" />
+        ) : (
+          <span className="ph">
+            <i className="uil uil-image" />
+          </span>
+        )}
+        <b>{heading(rec)}</b>
+        <span className="l">
+          {links.map((link, i) => (
+            <span key={link.label} className={i ? 'g' : undefined}>
+              {link.label}
+            </span>
+          ))}
+        </span>
+      </div>
+      <p className="note">
+        Aperçu de la carte sur le site.{' '}
+        {links.length
+          ? 'Seuls les liens remplis sont affichés.'
+          : 'Aucun lien rempli : la carte s’affichera sans bouton.'}
+      </p>
+    </div>
+  );
 }
 
 interface FieldInputProps {
@@ -222,6 +317,8 @@ interface Confirmation {
   text: string;
   action: string;
   run: () => void;
+  /** A gentler way out, e.g. hiding instead of deleting. */
+  alt?: { label: string; run: () => void };
 }
 
 export default function AdminDashboard() {
@@ -234,9 +331,11 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'error' } | null>(null);
   const [loadError, setLoadError] = useState('');
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [turn, setTurn] = useState<{ phase: '' | 'out' | 'in'; dir: number }>({ phase: '', dir: 1 });
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const timers = useRef<number[]>([]);
 
   const current = section(tab);
   const saving = busy !== '';
@@ -260,6 +359,11 @@ export default function AdminDashboard() {
   }, [load]);
 
   useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
@@ -279,13 +383,32 @@ export default function AdminDashboard() {
   const changeRec = (key: number, patch: Partial<Rec>) =>
     change(draft.map((rec) => (rec._key === key ? { ...rec, ...patch } : rec)));
 
+  /** Shows a section; another tab turns in 3D like a page, towards the side it sits on. */
   const open = (id: SectionId) => {
     if (!saved) return;
-    setTab(id);
-    setDraft(saved[id]);
-    setDirty(false);
-    setMessage(null);
-    title.current?.focus();
+    const show = () => {
+      setTab(id);
+      setDraft(saved[id]);
+      setDirty(false);
+      setMessage(null);
+      title.current?.focus();
+    };
+    timers.current.forEach(clearTimeout);
+    timers.current.length = 0;
+    if (id === tab || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTurn((t) => ({ ...t, phase: '' }));
+      show();
+      return;
+    }
+    const dir = IDS.indexOf(id) > IDS.indexOf(tab) ? 1 : -1;
+    setTurn({ phase: 'out', dir });
+    timers.current.push(
+      window.setTimeout(() => {
+        show();
+        setTurn({ phase: 'in', dir });
+      }, OUT_MS),
+      window.setTimeout(() => setTurn({ phase: '', dir }), OUT_MS + IN_MS)
+    );
   };
 
   const leave = (run: () => void) =>
@@ -384,13 +507,25 @@ export default function AdminDashboard() {
   const removeRecord = (rec: Rec) =>
     ask({
       title: `Supprimer « ${heading(rec)} » ?`,
-      text: "L'élément sera retiré du site quand vous enregistrerez.",
+      text: rec.hidden
+        ? "L'élément sera supprimé définitivement quand vous enregistrerez."
+        : "L'élément sera supprimé définitivement quand vous enregistrerez. Pour le garder ici sans l'afficher, masquez-le plutôt.",
       action: 'Supprimer',
       run: () => {
         change(draft.filter((other) => other._key !== rec._key));
         title.current?.focus();
       },
+      ...(!rec.hidden && { alt: { label: 'Masquer du site', run: () => changeRec(rec._key, { hidden: true }) } }),
     });
+
+  /** Only one project is shown large on the site: choosing one releases the others. */
+  const toggleFeatured = (rec: Rec) =>
+    change(
+      draft.map((other) => ({
+        ...other,
+        featured: other._key === rec._key ? rec.featured !== true : false,
+      }))
+    );
 
   const renderFields = (rec: Rec) => (
     <div className="fields">
@@ -415,8 +550,9 @@ export default function AdminDashboard() {
         <legend>{config.legend}</legend>
         {items.map((item, i) => {
           const value = item[config.key] ?? '';
+          const classes = ['row', item.hidden && 'is-hidden', item._new && 'enter'].filter(Boolean).join(' ');
           return (
-            <div className={item.hidden ? 'row is-hidden' : 'row'} key={item._key}>
+            <div className={classes} key={item._key}>
               <input
                 className="input"
                 aria-label={`${config.legend}, ligne ${i + 1}${item.hidden ? ', masquée sur le site' : ''}`}
@@ -430,10 +566,12 @@ export default function AdminDashboard() {
                   })
                 }
               />
-              <button
-                type="button"
-                className="btn ghost"
-                aria-label={`${item.hidden ? 'Afficher' : 'Masquer'} ${value || `la ligne ${i + 1}`} sur le site`}
+              <Flip
+                small
+                pressed={item.hidden === true}
+                label={`Masquer ${value || `la ligne ${i + 1}`} du site`}
+                front="uil-eye"
+                back="uil-eye-slash"
                 onClick={() =>
                   changeRec(rec._key, {
                     items: items.map((other) =>
@@ -441,16 +579,14 @@ export default function AdminDashboard() {
                     ),
                   })
                 }
-              >
-                <i className={`uil ${item.hidden ? 'uil-eye' : 'uil-eye-slash'}`} aria-hidden="true" />
-                {item.hidden ? 'Afficher' : 'Masquer'}
-              </button>
+              />
               <button
                 type="button"
                 className="btn ghost"
                 aria-label={`Retirer ${value || `la ligne ${i + 1}`}`}
                 onClick={() => changeRec(rec._key, { items: items.filter((other) => other._key !== item._key) })}
               >
+                <i className="uil uil-trash-alt" aria-hidden="true" />
                 Retirer
               </button>
             </div>
@@ -461,16 +597,31 @@ export default function AdminDashboard() {
           className="btn ghost"
           onClick={() => changeRec(rec._key, { items: [...items, { _key: nextKey++, _new: true }] })}
         >
+          <i className="uil uil-plus" aria-hidden="true" />
           Ajouter {config.one}
         </button>
       </fieldset>
     );
   };
 
+  const status = busy || (message?.text ?? (dirty ? 'Modifications non enregistrées' : 'Aucune modification'));
+  const statusIcon = busy
+    ? 'uil-sync'
+    : message?.kind === 'ok'
+      ? 'uil-check-circle'
+      : message?.kind === 'error'
+        ? 'uil-exclamation-triangle'
+        : 'uil-pen';
+
   return (
     <div className="admin-app">
       <aside>
-        <strong>Admin — Portfolio</strong>
+        <strong className="brand">
+          <span className="logo" aria-hidden="true">
+            <i className="uil uil-setting" />
+          </span>
+          Admin — Portfolio
+        </strong>
         <nav className="tabs" aria-label="Sections">
           {IDS.map((id) => (
             <button
@@ -480,98 +631,145 @@ export default function AdminDashboard() {
               aria-current={id === tab ? 'page' : undefined}
               onClick={() => id !== tab && leave(() => open(id))}
             >
+              <i className={`uil ${SECTIONS[id].icon}`} aria-hidden="true" />
               {SECTIONS[id].name}
-              {saved && section(id).one && <span className="note">{saved[id].length}</span>}
+              {saved && section(id).one && <span className="count">{saved[id].length}</span>}
             </button>
           ))}
         </nav>
         <div className="foot">
           <a className="btn ghost" href="/" target="_blank">
+            <i className="uil uil-external-link-alt" aria-hidden="true" />
             Voir le site
           </a>
           <button type="button" className="btn ghost" onClick={() => leave(logout)}>
+            <i className="uil uil-signout" aria-hidden="true" />
             Déconnexion
           </button>
         </div>
       </aside>
 
       <main>
-        <h1 ref={title} tabIndex={-1}>
-          {current.name}
-        </h1>
-        <p className="note">{current.desc}</p>
+        <div className="scene">
+          <div
+            className={`view ${turn.phase}`}
+            style={{ '--dir': turn.dir } as React.CSSProperties}
+          >
+            <h1 ref={title} tabIndex={-1}>
+              {current.name}
+            </h1>
+            <p className="note lead">{current.desc}</p>
 
-        {loadError ? (
-          <div className="card empty" role="alert">
-            <h2>Chargement impossible</h2>
-            <p>{loadError}</p>
-            <button type="button" className="btn" onClick={load}>
-              Réessayer
-            </button>
-          </div>
-        ) : !saved ? (
-          <div role="status">
-            <p className="note">Chargement…</p>
-            <div className="skeleton" />
-            <div className="skeleton" />
-            <div className="skeleton" />
-          </div>
-        ) : (
-          <form id="section-form" ref={form} onSubmit={save} noValidate>
-            <fieldset disabled={saving}>
-              {current.one ? (
-                <>
-                  {draft.length === 0 && (
-                    <div className="card empty">
-                      <h2>Rien ici pour l&apos;instant</h2>
-                      <p>Ajoutez {current.one} pour l&apos;afficher sur le site.</p>
-                    </div>
-                  )}
-                  {draft.map((rec) => (
-                    <details className={rec.hidden ? 'card is-hidden' : 'card'} key={rec._key} open={rec._new}>
-                      <summary>
-                        <i className="uil uil-angle-down" aria-hidden="true" />
-                        <span>{heading(rec)}</span>
-                        {rec.hidden === true && <span className="badge">Masqué</span>}
-                        <span className="note">{summaryInfo(rec)}</span>
-                      </summary>
-                      <div className="inner">
-                        {renderFields(rec)}
-                        {renderItems(rec)}
-                        <div className="end">
-                          <p className="note">
-                            {rec.hidden ? "Masqué : visible ici, absent du site." : 'Affiché sur le site.'}
-                          </p>
-                          <button
-                            type="button"
-                            className="btn ghost"
-                            onClick={() => changeRec(rec._key, { hidden: !rec.hidden })}
-                          >
-                            <i className={`uil ${rec.hidden ? 'uil-eye' : 'uil-eye-slash'}`} aria-hidden="true" />
-                            {rec.hidden ? 'Afficher sur le site' : 'Masquer du site'}
-                          </button>
-                          <button type="button" className="btn danger" onClick={() => removeRecord(rec)}>
-                            Supprimer
-                          </button>
+            {loadError ? (
+              <div className="card empty" role="alert">
+                <i className="uil uil-cloud-slash" aria-hidden="true" />
+                <h2>Chargement impossible</h2>
+                <p>{loadError}</p>
+                <button type="button" className="btn" onClick={load}>
+                  Réessayer
+                </button>
+              </div>
+            ) : !saved ? (
+              <div role="status">
+                <p className="note">Chargement…</p>
+                <div className="skeleton" />
+                <div className="skeleton" />
+                <div className="skeleton" />
+              </div>
+            ) : (
+              <form id="section-form" ref={form} onSubmit={save} noValidate>
+                <fieldset disabled={saving}>
+                  {current.one ? (
+                    <div className="list">
+                      {draft.length === 0 && (
+                        <div className="card empty">
+                          <i className={`uil ${current.icon}`} aria-hidden="true" />
+                          <h2>Rien ici pour l&apos;instant</h2>
+                          <p>Ajoutez {current.one} pour l&apos;afficher sur le site.</p>
                         </div>
-                      </div>
-                    </details>
-                  ))}
-                  <button type="button" className="btn ghost" onClick={addRecord}>
-                    Ajouter {current.one}
-                  </button>
-                </>
-              ) : (
-                draft[0] && <div className="card">{renderFields(draft[0])}</div>
-              )}
-            </fieldset>
-          </form>
-        )}
+                      )}
+                      {draft.map((rec) => {
+                        const thumb = tab === 'portfolio' ? screenshot(rec) : '';
+                        return (
+                          <details
+                            className={rec.hidden ? 'card is-hidden' : 'card'}
+                            key={rec._key}
+                            open={rec._new}
+                          >
+                            <summary>
+                              <i className="uil uil-angle-down chev" aria-hidden="true" />
+                              {thumb && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img className="thumb" src={thumb} alt="" />
+                              )}
+                              <span className="t">{heading(rec)}</span>
+                              {rec.featured === true && (
+                                <span className="badge star">
+                                  <i className="uil uil-star" aria-hidden="true" />
+                                  Mis en avant
+                                </span>
+                              )}
+                              {rec.hidden === true && (
+                                <span className="badge">
+                                  <i className="uil uil-eye-slash" aria-hidden="true" />
+                                  Masqué
+                                </span>
+                              )}
+                              <span className="note">{summaryInfo(rec)}</span>
+                            </summary>
+                            <div className="inner">
+                              {renderFields(rec)}
+                              {tab === 'portfolio' && <Preview rec={rec} />}
+                              {renderItems(rec)}
+                              <div className="end">
+                                <p className="note">
+                                  {rec.hidden ? 'Masqué : visible ici, absent du site.' : 'Affiché sur le site.'}
+                                </p>
+                                {tab === 'portfolio' && (
+                                  <Flip
+                                    pressed={rec.featured === true}
+                                    label="Mettre en avant"
+                                    lit
+                                    front="uil-star"
+                                    back="uil-star"
+                                    onClick={() => toggleFeatured(rec)}
+                                  />
+                                )}
+                                <Flip
+                                  pressed={rec.hidden === true}
+                                  label="Masquer du site"
+                                  front="uil-eye"
+                                  back="uil-eye-slash"
+                                  onClick={() => changeRec(rec._key, { hidden: !rec.hidden })}
+                                />
+                                <button type="button" className="btn danger" onClick={() => removeRecord(rec)}>
+                                  <i className="uil uil-trash-alt" aria-hidden="true" />
+                                  Supprimer
+                                </button>
+                              </div>
+                            </div>
+                          </details>
+                        );
+                      })}
+                      <button type="button" className="btn ghost add" onClick={addRecord}>
+                        <i className="uil uil-plus" aria-hidden="true" />
+                        Ajouter {current.one}
+                      </button>
+                    </div>
+                  ) : (
+                    draft[0] && <div className="card">{renderFields(draft[0])}</div>
+                  )}
+                </fieldset>
+              </form>
+            )}
+          </div>
+        </div>
       </main>
 
-      <div className="savebar">
+      <div className={dirty || busy || message ? 'savebar show' : 'savebar'}>
         <p role="status" data-kind={message?.kind}>
-          {busy || (message?.text ?? (dirty ? 'Modifications non enregistrées' : 'Aucune modification'))}
+          <i key={statusIcon} className={`uil ${statusIcon}`} aria-hidden="true" />
+          {status}
         </p>
         <button
           type="button"
@@ -589,6 +787,7 @@ export default function AdminDashboard() {
           Annuler
         </button>
         <button type="submit" form="section-form" className="btn" disabled={!dirty || saving}>
+          <i className="uil uil-save" aria-hidden="true" />
           Enregistrer
         </button>
       </div>
@@ -600,6 +799,19 @@ export default function AdminDashboard() {
           <button type="button" className="btn ghost" onClick={() => dialog.current?.close()}>
             Retour
           </button>
+          {confirmation?.alt && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                dialog.current?.close();
+                confirmation.alt?.run();
+              }}
+            >
+              <i className="uil uil-eye-slash" aria-hidden="true" />
+              {confirmation.alt.label}
+            </button>
+          )}
           <button
             type="button"
             className="btn danger"

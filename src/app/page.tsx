@@ -7,6 +7,7 @@ import Qualification from '@/components/Qualification';
 import Services from '@/components/Services';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
+import Motion from '@/components/Motion';
 
 export default function Page() {
   return (
@@ -25,6 +26,7 @@ export default function Page() {
         <Contact />
       </main>
       <Footer />
+      <Motion />
     </>
   );
 }

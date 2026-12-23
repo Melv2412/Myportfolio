@@ -106,4 +106,5 @@ model PortfolioProject {
   image       String  @default("/img/about.jpg")
   order       Int     @default(0)
   hidden      Boolean @default(false) // kept in the admin, not shown on the site
+  featured    Boolean @default(false) // shown large at the top of the projects section
 }

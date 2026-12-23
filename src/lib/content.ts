@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 
 /** Shown in the hero and the footer. */
@@ -6,45 +7,46 @@ export const CURRENT_STATUS = "Étudiant en Master 1 BIHAR à l'ESATIC";
 /**
  * The site shows only visible entries; the admin passes `all` to edit hidden ones too.
  * `undefined` in a Prisma filter means "no condition".
+ * Each read is cached per request: several sections of the page use the same data.
  */
 type Options = { all?: boolean };
-const visible = ({ all }: Options) => (all ? undefined : false);
+const visible = (all: boolean) => (all ? undefined : false);
 
-export async function getProfile() {
-  return prisma.profile.findFirst();
-}
+export const getProfile = cache(() => prisma.profile.findFirst());
 
-export async function getAboutInfo() {
-  return prisma.aboutInfo.findFirst();
-}
+export const getAboutInfo = cache(() => prisma.aboutInfo.findFirst());
 
-export async function getSkillGroups(options: Options = {}) {
-  return prisma.skillGroup.findMany({
-    where: { hidden: visible(options) },
+const skillGroups = cache((all: boolean) =>
+  prisma.skillGroup.findMany({
+    where: { hidden: visible(all) },
     orderBy: { order: 'asc' },
-    include: { items: { where: { hidden: visible(options) }, orderBy: { order: 'asc' } } },
-  });
-}
+    include: { items: { where: { hidden: visible(all) }, orderBy: { order: 'asc' } } },
+  })
+);
+export const getSkillGroups = ({ all = false }: Options = {}) => skillGroups(all);
 
-export async function getQualifications(options: Options = {}) {
-  const all = await prisma.qualification.findMany({
-    where: { hidden: visible(options) },
+const qualifications = cache(async (all: boolean) => {
+  const rows = await prisma.qualification.findMany({
+    where: { hidden: visible(all) },
     orderBy: [{ type: 'asc' }, { order: 'asc' }],
   });
   return {
-    education: all.filter((q) => q.type === 'education'),
-    work: all.filter((q) => q.type === 'work'),
+    education: rows.filter((q) => q.type === 'education'),
+    work: rows.filter((q) => q.type === 'work'),
   };
-}
+});
+export const getQualifications = ({ all = false }: Options = {}) => qualifications(all);
 
-export async function getServices(options: Options = {}) {
-  return prisma.service.findMany({
-    where: { hidden: visible(options) },
+const services = cache((all: boolean) =>
+  prisma.service.findMany({
+    where: { hidden: visible(all) },
     orderBy: { order: 'asc' },
-    include: { items: { where: { hidden: visible(options) }, orderBy: { order: 'asc' } } },
-  });
-}
+    include: { items: { where: { hidden: visible(all) }, orderBy: { order: 'asc' } } },
+  })
+);
+export const getServices = ({ all = false }: Options = {}) => services(all);
 
-export async function getPortfolioProjects(options: Options = {}) {
-  return prisma.portfolioProject.findMany({ where: { hidden: visible(options) }, orderBy: { order: 'asc' } });
-}
+const portfolioProjects = cache((all: boolean) =>
+  prisma.portfolioProject.findMany({ where: { hidden: visible(all) }, orderBy: { order: 'asc' } })
+);
+export const getPortfolioProjects = ({ all = false }: Options = {}) => portfolioProjects(all);

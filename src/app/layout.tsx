@@ -11,8 +11,9 @@ export const metadata: Metadata = {
 };
 
 // Runs before first paint so the saved (or system) theme never flashes.
+// The js class lets the CSS hide what waits for its entrance animation.
 const themeScript = `(function(){var t;try{t=localStorage.getItem('selected-theme')}catch(e){}
-document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()`;
+var d=document.documentElement;d.classList.add('js');d.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

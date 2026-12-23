@@ -11,15 +11,31 @@ const LINKS = [
   ['contact', 'Contact'],
 ];
 
-function toggleTheme() {
-  const root = document.documentElement;
-  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  root.dataset.theme = theme;
+function setTheme(theme: string) {
+  document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem('selected-theme', theme);
   } catch {
     // Storage blocked: the theme still applies to this visit.
   }
+}
+
+/** The new theme spreads out in a circle from the button, where the browser supports it. */
+function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !document.startViewTransition) return setTheme(next);
+
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(() => setTheme(next)).ready.then(() =>
+    document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }
+    )
+  );
 }
 
 export default function Header() {
@@ -54,7 +70,7 @@ export default function Header() {
     <header className="site-header">
       <div className="wrap bar">
         <a className="logo" href="#accueil">
-          M&apos;BO MELVIN
+          M&apos;BO<span>MELVIN</span>
         </a>
         <nav id="nav" className={`site-nav ${open ? 'open' : ''}`} aria-label="Principale">
           <ul>
@@ -68,9 +84,11 @@ export default function Header() {
           </ul>
         </nav>
         <div className="tools">
-          <button type="button" className="iconbtn" onClick={toggleTheme} aria-label="Changer de thème">
-            <i className="uil uil-moon" aria-hidden="true" />
-            <i className="uil uil-sun" aria-hidden="true" />
+          <button type="button" className="iconbtn theme" onClick={toggleTheme} aria-label="Changer de thème">
+            <span className="cube" aria-hidden="true">
+              <i className="uil uil-sun" />
+              <i className="uil uil-moon" />
+            </span>
           </button>
           <button
             ref={menuButton}

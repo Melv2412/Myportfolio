@@ -122,13 +122,17 @@ const sections: Record<string, { read: () => Promise<unknown>; save: (body: unkn
   portfolio: {
     read: () => getPortfolioProjects({ all: true }),
     save: (body) => {
+      let featuredTaken = false;
       const data = rows(body).map((row, order) => {
         const project = pick(row, ['title', 'description', 'stack', 'link', 'liveUrl', 'videoUrl', 'image']);
         required(project.title, 'Titre');
         webLink(project.link, 'Lien GitHub');
         webLink(project.liveUrl, 'Lien du site déployé');
         webLink(project.videoUrl, 'Lien de la vidéo de démo');
-        return { ...project, order, hidden: hidden(row) };
+        // Only one project is put forward: the first one marked wins.
+        const featured = row.featured === true && !featuredTaken;
+        if (featured) featuredTaken = true;
+        return { ...project, order, hidden: hidden(row), featured };
       });
       return prisma.$transaction([prisma.portfolioProject.deleteMany(), prisma.portfolioProject.createMany({ data })]);
     },

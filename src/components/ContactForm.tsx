@@ -38,7 +38,7 @@ export default function ContactForm({ recipient }: { recipient: string }) {
   };
 
   return (
-    <form className="card contact-form" onSubmit={handleSubmit} noValidate>
+    <form className="panel contact-form" onSubmit={handleSubmit} noValidate data-reveal="right">
       {FIELDS.map(({ name, label, type, autoComplete, full }) => {
         const props = {
           id: `contact-${name}`,
@@ -63,7 +63,8 @@ export default function ContactForm({ recipient }: { recipient: string }) {
         );
       })}
       <div className="full actions">
-        <button type="submit" className="btn">
+        <button type="submit" className="btn magnet">
+          <i className="uil uil-message" aria-hidden="true" />
           Ouvrir dans ma messagerie
         </button>
       </div>
