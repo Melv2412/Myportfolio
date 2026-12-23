@@ -108,7 +108,6 @@ textarea.input { resize: vertical; }
   display: inline-flex; align-items: center; gap: .5rem; margin-bottom: .3rem;
   color: var(--accent); font-size: .9rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
 }
-.kicker::before { content: ""; width: 1.6rem; height: 2px; background: currentColor; }
 .skip {
   position: absolute; left: 1rem; top: -5rem; z-index: 60; padding: .75rem 1rem;
   border-radius: .7rem; background: var(--accent); color: var(--on-accent);

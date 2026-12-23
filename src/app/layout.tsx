@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={outfit.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {/* Unicons Icons — self-hosted (the iconscout CDN serves corrupted woff2 files) */}
+        {/* Unicons icons, self-hosted (the iconscout CDN serves corrupted woff2 files) */}
         <link rel="stylesheet" href="/vendor/unicons/css/line.css" />
       </head>
       <body>{children}</body>

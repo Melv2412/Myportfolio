@@ -21,7 +21,7 @@ async function main() {
       phone: '+225 0788045849',
       email: 'emmanuelgmc123@gmail.com',
       location: "Abidjan, Côte d'Ivoire",
-      linkedin: 'https://www.linkedin.com/in/melvinmbo-539a85330',
+      linkedin: 'https://www.linkedin.com/in/melvin-mbo-539a85330',
       github: 'https://github.com/Melv2412',
       cvUrl: "/pdf/CV professionnel M'BO MELVIN.pdf",
     },

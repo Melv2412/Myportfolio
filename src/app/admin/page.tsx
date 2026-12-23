@@ -620,7 +620,7 @@ export default function AdminDashboard() {
           <span className="logo" aria-hidden="true">
             <i className="uil uil-setting" />
           </span>
-          Admin — Portfolio
+          Admin du portfolio
         </strong>
         <nav className="tabs" aria-label="Sections">
           {IDS.map((id) => (
