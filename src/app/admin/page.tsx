@@ -9,6 +9,7 @@ interface Item {
   _new?: boolean;
   name?: string;
   text?: string;
+  hidden?: boolean;
 }
 
 interface Rec {
@@ -100,6 +101,8 @@ const SECTIONS = {
     fields: [
       { key: 'title', label: 'Titre', required: true },
       { key: 'link', label: 'Lien GitHub', type: 'url' },
+      { key: 'liveUrl', label: 'Lien du site déployé', type: 'url', help: 'Laissez vide si le projet n’est pas en ligne.' },
+      { key: 'videoUrl', label: 'Lien de la vidéo de démo', type: 'url', help: 'YouTube, Google Drive… Laissez vide sans vidéo.' },
       { key: 'description', label: 'Description', type: 'area' },
       { key: 'stack', label: 'Technologies', help: 'Séparées par des virgules' },
       {
@@ -133,7 +136,11 @@ const heading = (rec: Rec) =>
   [rec.title, rec.titleLine1, rec.titleLine2].map(str).filter(Boolean).join(' ') || 'Sans titre';
 
 function summaryInfo(rec: Rec) {
-  if (rec.items) return `${rec.items.length} élément${rec.items.length > 1 ? 's' : ''}`;
+  if (rec.items) {
+    const count = `${rec.items.length} élément${rec.items.length > 1 ? 's' : ''}`;
+    const hiddenCount = rec.items.filter((item) => item.hidden).length;
+    return hiddenCount ? `${count}, dont ${hiddenCount} masqué${hiddenCount > 1 ? 's' : ''}` : count;
+  }
   if (rec.type) return rec.type === 'work' ? 'Travail' : 'Éducation';
   return '';
 }
@@ -409,10 +416,10 @@ export default function AdminDashboard() {
         {items.map((item, i) => {
           const value = item[config.key] ?? '';
           return (
-            <div className="row" key={item._key}>
+            <div className={item.hidden ? 'row is-hidden' : 'row'} key={item._key}>
               <input
                 className="input"
-                aria-label={`${config.legend}, ligne ${i + 1}`}
+                aria-label={`${config.legend}, ligne ${i + 1}${item.hidden ? ', masquée sur le site' : ''}`}
                 value={value}
                 autoFocus={item._new}
                 onChange={(e) =>
@@ -423,6 +430,21 @@ export default function AdminDashboard() {
                   })
                 }
               />
+              <button
+                type="button"
+                className="btn ghost"
+                aria-label={`${item.hidden ? 'Afficher' : 'Masquer'} ${value || `la ligne ${i + 1}`} sur le site`}
+                onClick={() =>
+                  changeRec(rec._key, {
+                    items: items.map((other) =>
+                      other._key === item._key ? { ...other, hidden: !other.hidden } : other
+                    ),
+                  })
+                }
+              >
+                <i className={`uil ${item.hidden ? 'uil-eye' : 'uil-eye-slash'}`} aria-hidden="true" />
+                {item.hidden ? 'Afficher' : 'Masquer'}
+              </button>
               <button
                 type="button"
                 className="btn ghost"
@@ -506,16 +528,28 @@ export default function AdminDashboard() {
                     </div>
                   )}
                   {draft.map((rec) => (
-                    <details className="card" key={rec._key} open={rec._new}>
+                    <details className={rec.hidden ? 'card is-hidden' : 'card'} key={rec._key} open={rec._new}>
                       <summary>
                         <i className="uil uil-angle-down" aria-hidden="true" />
                         <span>{heading(rec)}</span>
+                        {rec.hidden === true && <span className="badge">Masqué</span>}
                         <span className="note">{summaryInfo(rec)}</span>
                       </summary>
                       <div className="inner">
                         {renderFields(rec)}
                         {renderItems(rec)}
                         <div className="end">
+                          <p className="note">
+                            {rec.hidden ? "Masqué : visible ici, absent du site." : 'Affiché sur le site.'}
+                          </p>
+                          <button
+                            type="button"
+                            className="btn ghost"
+                            onClick={() => changeRec(rec._key, { hidden: !rec.hidden })}
+                          >
+                            <i className={`uil ${rec.hidden ? 'uil-eye' : 'uil-eye-slash'}`} aria-hidden="true" />
+                            {rec.hidden ? 'Afficher sur le site' : 'Masquer du site'}
+                          </button>
                           <button type="button" className="btn danger" onClick={() => removeRecord(rec)}>
                             Supprimer
                           </button>

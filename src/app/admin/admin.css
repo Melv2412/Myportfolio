@@ -48,7 +48,17 @@
 .items legend { margin-bottom: .5rem; color: var(--title); font-weight: 600; }
 .row { display: flex; gap: .5rem; margin-bottom: .5rem; }
 .row .btn { flex: none; }
-.end { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+.end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; margin-top: 1.25rem; }
+.end .note { margin-right: auto; }
+.btn .uil { font-size: 1.1em; }
+
+/* Hidden entries stay editable here but are not shown on the site. */
+.badge {
+  flex: none; padding: .15rem .6rem; border: 1px dashed var(--muted); border-radius: 999px;
+  color: var(--muted); font-size: .8rem; font-weight: 600;
+}
+.admin details.is-hidden > summary > span:not(.badge):not(.note) { color: var(--muted); text-decoration: line-through; }
+.row.is-hidden .input { border-style: dashed; color: var(--muted); }
 .empty { margin-bottom: 1rem; padding: 2.5rem 1rem; text-align: center; }
 .empty .btn { margin-top: 1rem; }
 .skeleton { height: 4rem; margin-top: .75rem; border-radius: 1rem; background: var(--soft); }
@@ -82,4 +92,7 @@
 }
 @media (max-width: 520px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
+  .row { flex-wrap: wrap; }
+  .row .input { flex-basis: 100%; }
+  .row .btn { flex: 1; }
 }

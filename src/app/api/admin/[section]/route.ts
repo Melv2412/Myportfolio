@@ -21,6 +21,16 @@ function pick<K extends string>(row: Row, keys: readonly K[]) {
   return Object.fromEntries(keys.map((key) => [key, text(row[key])])) as Record<K, string>;
 }
 
+/** An entry kept in the admin but left off the site. */
+const hidden = (row: Row) => row.hidden === true;
+
+/** Links open in a new tab on the site: only web addresses are accepted. */
+function webLink(value: string, label: string) {
+  if (value && !/^https?:\/\/\S+$/i.test(value)) {
+    throw new InvalidInput(`Le champ « ${label} » doit être une adresse commençant par https://.`);
+  }
+}
+
 function required(value: string, label: string) {
   if (!value) throw new InvalidInput(`Le champ « ${label} » est obligatoire.`);
 }
@@ -62,16 +72,16 @@ const sections: Record<string, { read: () => Promise<unknown>; save: (body: unkn
   },
 
   skills: {
-    read: getSkillGroups,
+    read: () => getSkillGroups({ all: true }),
     save: (body) => {
       const groups = rows(body).map((row, order) => {
         const data = pick(row, ['title', 'subtitle', 'icon']);
         required(data.title, 'Titre');
         const items = rows(row.items)
-          .map((item) => ({ name: text(item.name), percentage: Number(item.percentage) || 0 }))
+          .map((item) => ({ name: text(item.name), percentage: Number(item.percentage) || 0, hidden: hidden(item) }))
           .filter((item) => item.name)
           .map((item, i) => ({ ...item, order: i }));
-        return prisma.skillGroup.create({ data: { ...data, order, items: { create: items } } });
+        return prisma.skillGroup.create({ data: { ...data, order, hidden: hidden(row), items: { create: items } } });
       });
       return prisma.$transaction([prisma.skillItem.deleteMany(), prisma.skillGroup.deleteMany(), ...groups]);
     },
@@ -79,7 +89,7 @@ const sections: Record<string, { read: () => Promise<unknown>; save: (body: unkn
 
   qualifications: {
     read: async () => {
-      const { education, work } = await getQualifications();
+      const { education, work } = await getQualifications({ all: true });
       return [...education, ...work];
     },
     save: (body) => {
@@ -87,35 +97,38 @@ const sections: Record<string, { read: () => Promise<unknown>; save: (body: unkn
         const entry = pick(row, ['type', 'title', 'subtitle', 'date']);
         required(entry.title, 'Titre');
         if (entry.type !== 'education' && entry.type !== 'work') throw new InvalidInput('Type invalide.');
-        return { ...entry, order };
+        return { ...entry, order, hidden: hidden(row) };
       });
       return prisma.$transaction([prisma.qualification.deleteMany(), prisma.qualification.createMany({ data })]);
     },
   },
 
   services: {
-    read: getServices,
+    read: () => getServices({ all: true }),
     save: (body) => {
       const services = rows(body).map((row, order) => {
         const data = pick(row, ['icon', 'titleLine1', 'titleLine2']);
         required(data.titleLine1, 'Titre, ligne 1');
         const items = rows(row.items)
-          .map((item) => text(item.text))
-          .filter(Boolean)
-          .map((value, i) => ({ text: value, order: i }));
-        return prisma.service.create({ data: { ...data, order, items: { create: items } } });
+          .map((item) => ({ text: text(item.text), hidden: hidden(item) }))
+          .filter((item) => item.text)
+          .map((item, i) => ({ ...item, order: i }));
+        return prisma.service.create({ data: { ...data, order, hidden: hidden(row), items: { create: items } } });
       });
       return prisma.$transaction([prisma.serviceItem.deleteMany(), prisma.service.deleteMany(), ...services]);
     },
   },
 
   portfolio: {
-    read: getPortfolioProjects,
+    read: () => getPortfolioProjects({ all: true }),
     save: (body) => {
       const data = rows(body).map((row, order) => {
-        const project = pick(row, ['title', 'description', 'stack', 'link', 'image']);
+        const project = pick(row, ['title', 'description', 'stack', 'link', 'liveUrl', 'videoUrl', 'image']);
         required(project.title, 'Titre');
-        return { ...project, order };
+        webLink(project.link, 'Lien GitHub');
+        webLink(project.liveUrl, 'Lien du site déployé');
+        webLink(project.videoUrl, 'Lien de la vidéo de démo');
+        return { ...project, order, hidden: hidden(row) };
       });
       return prisma.$transaction([prisma.portfolioProject.deleteMany(), prisma.portfolioProject.createMany({ data })]);
     },

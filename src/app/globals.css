@@ -113,7 +113,7 @@ textarea.input { resize: vertical; }
 .lead { max-width: 36rem; margin-bottom: 1.75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .socials { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
-.portrait { width: 100%; max-width: 22rem; margin-left: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1.5rem; }
+.portrait { width: 100%; max-width: 22rem; margin-left: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 15%; border-radius: 1.5rem; }
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 3rem; overflow: hidden;
   background: var(--line); border: 1px solid var(--line); border-radius: 1rem;
@@ -146,7 +146,7 @@ textarea.input { resize: vertical; }
 .cover .uil { font-size: 3rem; }
 img.cover { width: 100%; object-fit: cover; object-position: top; background: var(--soft); }
 .project-body { display: flex; flex: 1; flex-direction: column; gap: .85rem; padding: 1.5rem; }
-.project-body .btn { margin-top: auto; align-self: flex-start; }
+.project-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; }
 
 /* Parcours */
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }

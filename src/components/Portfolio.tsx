@@ -12,6 +12,17 @@ function coverIcon(title: string) {
   return 'uil-brackets-curly';
 }
 
+type Project = Awaited<ReturnType<typeof getPortfolioProjects>>[number];
+
+/** Only the links that were filled in the admin are shown. */
+function links(project: Project) {
+  return [
+    { href: project.liveUrl, label: 'Voir le site', verb: 'Voir le site', icon: 'uil-external-link-alt' },
+    { href: project.videoUrl, label: 'Voir la démo', verb: 'Voir la vidéo de démo', icon: 'uil-play-circle' },
+    { href: project.link, label: 'Voir le code', verb: 'Voir le code', icon: 'uil-github-alt' },
+  ].filter((link) => /^https?:\/\//i.test(link.href));
+}
+
 export default async function Portfolio() {
   const projects = await getPortfolioProjects();
   if (!projects.length) return null;
@@ -20,7 +31,7 @@ export default async function Portfolio() {
     <section className="section wrap" id="projets" aria-labelledby="t-projets">
       <div className="head">
         <h2 id="t-projets">Projets</h2>
-        <p>Mes travaux récents, avec leur code sur GitHub.</p>
+        <p>Mes travaux récents : code, démo et site en ligne quand ils existent.</p>
       </div>
       <div className="grid two">
         {projects.map((project, i) => (
@@ -45,17 +56,22 @@ export default async function Portfolio() {
                     <li key={tag}>{tag}</li>
                   ))}
               </ul>
-              {project.link && (
-                <a
-                  className="btn ghost"
-                  href={project.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Voir le code de ${project.title}`}
-                >
-                  Voir le code
-                  <i className="uil uil-arrow-up-right" aria-hidden="true" />
-                </a>
+              {links(project).length > 0 && (
+                <div className="project-links">
+                  {links(project).map(({ href, label, verb, icon }) => (
+                    <a
+                      key={label}
+                      className="btn ghost"
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${verb} de ${project.title} (nouvel onglet)`}
+                    >
+                      <i className={`uil ${icon}`} aria-hidden="true" />
+                      {label}
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
           </article>

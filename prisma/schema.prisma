@@ -45,6 +45,7 @@ model SkillGroup {
   subtitle String
   icon     String
   order    Int         @default(0)
+  hidden   Boolean     @default(false) // kept in the admin, not shown on the site
   items    SkillItem[]
 }
 
@@ -53,17 +54,19 @@ model SkillItem {
   name       String
   percentage Int
   order      Int        @default(0)
+  hidden     Boolean    @default(false) // kept in the admin, not shown on the site
   group      SkillGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   groupId    Int
 }
 
 model Qualification {
-  id       Int    @id @default(autoincrement())
+  id       Int     @id @default(autoincrement())
   type     String // "education" | "work"
   title    String
   subtitle String
   date     String
-  order    Int    @default(0)
+  order    Int     @default(0)
+  hidden   Boolean @default(false) // kept in the admin, not shown on the site
 }
 
 model Service {
@@ -72,6 +75,7 @@ model Service {
   titleLine1 String
   titleLine2 String
   order      Int           @default(0)
+  hidden     Boolean       @default(false) // kept in the admin, not shown on the site
   items      ServiceItem[]
 }
 
@@ -79,6 +83,7 @@ model ServiceItem {
   id        Int     @id @default(autoincrement())
   text      String
   order     Int     @default(0)
+  hidden    Boolean @default(false) // kept in the admin, not shown on the site
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   serviceId Int
 }
@@ -91,12 +96,14 @@ model UploadedImage {
 }
 
 model PortfolioProject {
-  id          Int    @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   title       String
   description String
   stack       String // comma-separated tags
-  link        String
-  image       String @default("/img/about.jpg")
-  order       Int    @default(0)
+  link        String // source code
+  liveUrl     String  @default("") // deployed site
+  videoUrl    String  @default("") // demo video
+  image       String  @default("/img/about.jpg")
+  order       Int     @default(0)
+  hidden      Boolean @default(false) // kept in the admin, not shown on the site
 }
-
